@@ -205,6 +205,7 @@ class UMAcore:
 
             settings = InferenceSettings(
                 activation_checkpointing=False, merge_mole=False, compile=False,
+                external_graph_gen=False, internal_graph_gen_version=2,
             )
             if hasattr(settings, "execution_mode"):
                 settings.execution_mode = "general"
