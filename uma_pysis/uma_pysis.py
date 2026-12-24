@@ -465,6 +465,11 @@ def _uma_pysis_factory(**kwargs):
     solvent_model = kwargs.pop("solvent_model", "alpb")
     xtb_cmd = kwargs.pop("xtb_cmd", "xtb")
     xtb_acc = kwargs.pop("xtb_acc", 0.2)
+    anysolv_kwargs = {
+        key: kwargs.pop(key)
+        for key in ("anysolv_checkpoint", "anysolv_dtype", "anysolv_fd_step")
+        if key in kwargs
+    }
 
     calc = uma_pysis(**kwargs)
 
@@ -476,6 +481,7 @@ def _uma_pysis_factory(**kwargs):
             solvent_model=solvent_model,
             xtb_cmd=xtb_cmd,
             xtb_acc=xtb_acc,
+            **anysolv_kwargs,
         )
     return calc
 

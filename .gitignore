@@ -1,4 +1,5 @@
 .history/
+checkpoints/
 
 __pycache__/
 *.pyc

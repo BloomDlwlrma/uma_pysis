@@ -10,6 +10,9 @@ correction::
 
 The correction is added to the MLIP energy/forces/Hessian.
 
+With ``solvent_model="anysolv"`` the differences come from AnySolv instead
+(see ``anysolv_correction``) and ``anysolv_checkpoint`` is required.
+
 Usage::
 
     from uma_pysis import uma_pysis
@@ -21,7 +24,7 @@ Usage::
 
 from __future__ import annotations
 
-from typing import Sequence
+from typing import Optional, Sequence
 
 import numpy as np
 
@@ -53,7 +56,7 @@ def solvent_correction_enabled(solvent: str) -> bool:
 
 
 class SolventCorrectedCalculator(Calculator):
-    """Decorator that adds xTB implicit-solvent correction to uma_pysis.
+    """Decorator that adds an implicit-solvent correction (xTB or AnySolv) to uma_pysis.
 
     If ``solvent`` is ``'none'`` (default), all calls are passed through
     to the base calculator unchanged.
@@ -69,6 +72,9 @@ class SolventCorrectedCalculator(Calculator):
         solvent_model: str = "alpb",
         xtb_cmd: str = "xtb",
         xtb_acc: float = 0.2,
+        anysolv_checkpoint: Optional[str] = None,
+        anysolv_dtype: str = "float32",
+        anysolv_fd_step: float = 1.0e-3,
     ):
         super().__init__(charge=base.charge, mult=base.mult)
 
@@ -79,8 +85,15 @@ class SolventCorrectedCalculator(Calculator):
         self.xtb_acc = float(xtb_acc)
 
         self._enabled = solvent_correction_enabled(self.solvent)
+        self._anysolv = self.solvent_model.strip().lower() == "anysolv"
 
-        if self._enabled:
+        if self._enabled and self._anysolv:
+            from .anysolv_correction import resolve_checkpoint
+
+            self.anysolv_checkpoint = resolve_checkpoint(anysolv_checkpoint)
+            self.anysolv_dtype = str(anysolv_dtype)
+            self.anysolv_fd_step = float(anysolv_fd_step)
+        elif self._enabled:
             mod = _get_xtb_mod()
             mod.normalize_solvent_model(self.solvent_model)
 
@@ -91,7 +104,29 @@ class SolventCorrectedCalculator(Calculator):
         need_forces: bool = False,
         need_hessian: bool = False,
     ):
-        """Compute xTB solvent delta (eV/Ang units)."""
+        """Compute the solvent delta (eV/Ang units)."""
+        if self._anysolv:
+            import torch
+
+            from .anysolv_correction import delta_anysolv
+
+            device = self.base._core_kw["device"]
+            if device == "auto":
+                device = "cuda" if torch.cuda.is_available() else "cpu"
+            return delta_anysolv(
+                list(symbols),
+                coords_ang,
+                charge=self.base.charge,
+                multiplicity=self.base.mult,
+                solvent=self.solvent,
+                checkpoint=self.anysolv_checkpoint,
+                device=device,
+                dtype=self.anysolv_dtype,
+                fd_step=self.anysolv_fd_step,
+                need_forces=need_forces,
+                need_hessian=need_hessian,
+            )
+
         mod = _get_xtb_mod()
         de_ev, df_ev_ang, dh_ev_ang2 = mod.delta_alpb_minus_vac(
             symbols=list(symbols),
