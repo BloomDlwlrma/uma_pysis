@@ -5,7 +5,7 @@ Seam: ``_uma_pysis_factory(**calc_config)`` -> get_energy / get_forces / get_hes
 
 Real models, real molecules, no mocks, no skips. Every environment variable below is
 required; a missing one is a collection error. Tolerances are absolute max differences
-in atomic units, read from ANYSOLV_TOL_FILE (measured separately, user-confirmed).
+in atomic units, read from ANYSOLV_TOL_FILE (measured from repeated runs; not yet confirmed by the user).
 """
 
 import functools
