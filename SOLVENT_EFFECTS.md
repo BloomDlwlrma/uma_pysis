@@ -131,7 +131,7 @@ If citing this correction in a paper, you can use the following:
 
 ## AnySolv (`solvent_model: anysolv`)
 
-Adds [AnySolv](https://github.com/Ant-on-knee/anysolv) `dE`/`dF` to the UMA energy and forces. `anysolv` must be importable.
+Adds [AnySolv](https://github.com/Ant-on-knee/anysolv) `dE`/`dF` to the UMA energy and forces. `anysolv` must be importable (`pip install ".[anysolv]"` installs the pinned commit).
 
 ```yaml
 calc:

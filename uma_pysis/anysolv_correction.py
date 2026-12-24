@@ -17,6 +17,14 @@ import numpy as np
 COMPACT = "model_compact"
 
 
+def reject_unused_checkpoint(solvent_model: str, checkpoint: Optional[str]) -> None:
+    """A checkpoint given to another backend would be silently ignored, so refuse it."""
+    if checkpoint is not None and str(solvent_model).strip().lower() != "anysolv":
+        raise ValueError(
+            f"anysolv_checkpoint is set but solvent_model is '{solvent_model}', not 'anysolv'."
+        )
+
+
 def resolve_checkpoint(checkpoint: Optional[str]) -> str:
     """Map ``anysolv_checkpoint`` to an existing file. There is no automatic choice."""
     if checkpoint is None or not str(checkpoint).strip():
@@ -50,6 +58,8 @@ def delta_anysolv(
     checkpoint: str,
     device: str,
     dtype: str = "float32",
+    # 0.001 A: the eps_ang default of uma_pysis._build_fd_hessian_gpu. It was chosen for
+    # UMA forces and has not been validated for AnySolv.
     fd_step: float = 1.0e-3,
     need_forces: bool = False,
     need_hessian: bool = False,

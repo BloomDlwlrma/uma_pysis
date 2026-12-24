@@ -74,6 +74,7 @@ class SolventCorrectedCalculator(Calculator):
         xtb_acc: float = 0.2,
         anysolv_checkpoint: Optional[str] = None,
         anysolv_dtype: str = "float32",
+        # 0.001 A: the eps_ang default of uma_pysis._build_fd_hessian_gpu.
         anysolv_fd_step: float = 1.0e-3,
     ):
         super().__init__(charge=base.charge, mult=base.mult)
@@ -86,6 +87,10 @@ class SolventCorrectedCalculator(Calculator):
 
         self._enabled = solvent_correction_enabled(self.solvent)
         self._anysolv = self.solvent_model.strip().lower() == "anysolv"
+
+        from .anysolv_correction import reject_unused_checkpoint
+
+        reject_unused_checkpoint(self.solvent_model, anysolv_checkpoint)
 
         if self._enabled and self._anysolv:
             from .anysolv_correction import resolve_checkpoint

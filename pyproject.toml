@@ -19,6 +19,12 @@ dependencies = [
     "thermoanalysis @ git+https://github.com/eljost/thermoanalysis.git"
 ]
 
+[project.optional-dependencies]
+# Pinned to the commit the acceptance run used.
+anysolv = [
+    "anysolv @ git+https://github.com/Ant-on-knee/anysolv.git@1778e1f18384e5f59de1475182765733a7401e39"
+]
+
 [project.scripts]
 uma_pysis = "uma_pysis.uma_pysis:run_pysis"
 

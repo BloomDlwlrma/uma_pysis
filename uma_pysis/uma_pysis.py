@@ -483,6 +483,10 @@ def _uma_pysis_factory(**kwargs):
         if key in kwargs
     }
 
+    from .anysolv_correction import reject_unused_checkpoint
+
+    reject_unused_checkpoint(solvent_model, anysolv_kwargs.get("anysolv_checkpoint"))
+
     calc = uma_pysis(**kwargs)
 
     from .solvent import SolventCorrectedCalculator, solvent_correction_enabled
