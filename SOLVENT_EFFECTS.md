@@ -128,3 +128,21 @@ If citing this correction in a paper, you can use the following:
   - Verify the solvent spelling (`water`, `thf`, `toluene`, ...).
   - For `solvent_model: cpcmx`, use an xTB build with CPCM-X support
     (see https://github.com/grimme-lab/CPCM-X).
+
+## AnySolv (`solvent_model: anysolv`)
+
+Adds [AnySolv](https://github.com/Ant-on-knee/anysolv) `dE`/`dF` to the UMA energy and forces. `anysolv` must be importable.
+
+```yaml
+calc:
+    type: uma_pysis
+    solvent: thf
+    solvent_model: anysolv
+    anysolv_checkpoint: model_compact   # or the full path to a .pt; required, never auto-selected
+    anysolv_dtype: float32              # default; float64 optional
+    anysolv_fd_step: 0.001              # Angstrom, default
+```
+
+- A missing key or file raises an error. There is no fallback to another model or to the gas phase.
+- AnySolv has no analytic Hessian. The correction is a symmetrized central difference of `dF` (6N AnySolv evaluations), added to the analytic UMA Hessian.
+- Keep gated `model_moe.pt` weights in `checkpoints/`, which is git-ignored.
