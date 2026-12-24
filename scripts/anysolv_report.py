@@ -6,6 +6,7 @@ precision  float32 vs float64 AnySolv Hessian difference and imaginary frequenci
 """
 
 import argparse
+import importlib
 import itertools
 import json
 from pathlib import Path
@@ -17,7 +18,8 @@ from pysisyphus.Geometry import Geometry
 from pysisyphus.helpers_pure import eigval_to_wavenumber
 from pysisyphus.io.hessian import save_hessian
 
-from uma_pysis import uma_pysis as module
+# The package re-exports the class under the submodule's name, so import by path.
+module = importlib.import_module("uma_pysis.uma_pysis")
 
 
 def load(path):
