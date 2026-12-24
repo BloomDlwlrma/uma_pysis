@@ -106,13 +106,8 @@ class SolventCorrectedCalculator(Calculator):
     ):
         """Compute the solvent delta (eV/Ang units)."""
         if self._anysolv:
-            import torch
-
             from .anysolv_correction import delta_anysolv
 
-            device = self.base._core_kw["device"]
-            if device == "auto":
-                device = "cuda" if torch.cuda.is_available() else "cpu"
             return delta_anysolv(
                 list(symbols),
                 coords_ang,
@@ -120,7 +115,7 @@ class SolventCorrectedCalculator(Calculator):
                 multiplicity=self.base.mult,
                 solvent=self.solvent,
                 checkpoint=self.anysolv_checkpoint,
-                device=device,
+                device=self.base.resolved_device,
                 dtype=self.anysolv_dtype,
                 fd_step=self.anysolv_fd_step,
                 need_forces=need_forces,

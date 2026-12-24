@@ -133,7 +133,7 @@ def main():
         p.add_argument("--weights", required=True)
         p.add_argument("--xtb-cmd", required=True)
         p.add_argument("--solvent", required=True)
-        p.add_argument("--moe", required=True, help="full path to model_moe.pt")
+        p.add_argument("--moe", help="full path to model_moe.pt; needed by the moe config")
         p.add_argument("--charge", type=int, required=True)
         p.add_argument("--spin", type=int, required=True)
         p.add_argument("--configs", nargs="+", required=True, choices=["none", "alpb", "compact", "moe"])
@@ -144,6 +144,8 @@ def main():
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("runs", nargs="+", type=Path)
     args = parser.parse_args()
+    if "moe" in getattr(args, "configs", ()) and not args.moe:
+        parser.error("--moe is required when --configs includes moe")
     args.func(args)
 
 

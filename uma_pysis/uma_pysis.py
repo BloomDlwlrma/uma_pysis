@@ -41,6 +41,13 @@ F_EVAA_2_AU    = EV2AU / ANG2BOHR                # eV Å⁻¹ → Hartree Bohr�
 H_EVAA_2_AU    = EV2AU / ANG2BOHR / ANG2BOHR     # eV Å⁻² → Hartree Bohr⁻²
 
 
+def resolve_device(device: str) -> str:
+    """Map ``"auto"`` to CUDA when available, otherwise CPU."""
+    if device == "auto":
+        return "cuda" if torch.cuda.is_available() else "cpu"
+    return device
+
+
 # ===================================================================
 #                         UMA core wrapper
 # ===================================================================
@@ -69,8 +76,7 @@ class UMAcore:
         weights_file: Optional[str] = None,
     ):
         # Select device ------------------------------------------------
-        if device == "auto":
-            device = "cuda" if torch.cuda.is_available() else "cpu"
+        device = resolve_device(device)
         self.device_str = device
         self.device = torch.device(device)
 
@@ -315,6 +321,11 @@ class uma_pysis(Calculator):
         self.print_timing = bool(print_timing)
 
     # ---------- helpers ---------------------------------------------
+    @property
+    def resolved_device(self) -> str:
+        """The device UMA runs on, known before the model is loaded."""
+        return resolve_device(self._core_kw["device"])
+
     def _ensure_core(self, elem: Sequence[str]):
         if self._core is None:
             self._core = UMAcore(elem, **self._core_kw)
