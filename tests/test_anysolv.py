@@ -9,6 +9,7 @@ in atomic units, read from ANYSOLV_TOL_FILE (measured separately, user-confirmed
 """
 
 import functools
+import importlib
 import inspect
 import json
 import os
@@ -25,7 +26,8 @@ from pysisyphus.constants import ANG2BOHR, AU2EV, BOHR2ANG
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from anysolv import predict_solvation_energy  # noqa: E402
-from uma_pysis import uma_pysis as uma_module  # noqa: E402
+
+uma_module = importlib.import_module("uma_pysis.uma_pysis")
 
 # --------------------------------------------------------------------------
 # Required inputs
@@ -243,9 +245,10 @@ def test_float64_option(ckpt):
 # none / alpb match the installed production copy
 # --------------------------------------------------------------------------
 _INSTALLED_RUNNER = """
-import json, sys
+import importlib, json, sys
 import numpy as np
-from uma_pysis import uma_pysis as module
+
+module = importlib.import_module("uma_pysis.uma_pysis")
 
 spec = json.load(open(sys.argv[1]))
 out = {"module_file": np.array(module.__file__)}
