@@ -17,6 +17,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import anysolv
 import numpy as np
 import pytest
 import torch
@@ -241,6 +242,31 @@ def test_float64_option(ckpt):
     _check_hessian(SMALLEST, ckpt, "float64", DEFAULT_STEP, result)
 
 
+@pytest.mark.parametrize("requested", [None, "float32", "float64"])
+def test_requested_dtype_reaches_anysolv(requested, monkeypatch):
+    """Pass-through recorder: the real AnySolv runs; only the requested dtype is noted."""
+    real = anysolv.predict_solvation_energy
+    signature = inspect.signature(real)
+    seen = []
+
+    def recorder(*args, **kwargs):
+        bound = signature.bind(*args, **kwargs)
+        bound.apply_defaults()
+        seen.append(bound.arguments["dtype"])
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(anysolv, "predict_solvation_energy", recorder)
+    extra = {} if requested is None else {"anysolv_dtype": requested}
+    elem, _, coords = STRUCTURES[SMALLEST]
+    # Not _evaluate: a cached result would bypass the recorder.
+    calc = uma_module._uma_pysis_factory(**_base_config(
+        SOLVENT, solvent_model="anysolv", anysolv_checkpoint="model_compact", **extra))
+    for method in (calc.get_energy, calc.get_forces, calc.get_hessian):
+        seen.clear()
+        method(elem, coords.copy())
+        assert seen, f"{method.__name__} did not call AnySolv"
+        assert set(seen) == {DTYPES[requested or "float32"]}, method.__name__
+
 # --------------------------------------------------------------------------
 # none / alpb match the installed production copy
 # --------------------------------------------------------------------------
@@ -371,3 +397,12 @@ def test_failing_correction_raises():
     with pytest.raises((KeyError, ValueError), match=unknown) as excinfo:
         _run_energy(solvent=unknown, solvent_model="anysolv", anysolv_checkpoint="model_compact")
     _raw_error("unknown_solvent", excinfo)
+
+
+@pytest.mark.parametrize("solvent", [SOLVENT, "none"])
+@pytest.mark.parametrize("model", [{"solvent_model": "alpb"}, {}], ids=["alpb", "default"])
+def test_checkpoint_without_anysolv_model_raises(model, solvent):
+    """No silent fallback to ALPB when a checkpoint is given."""
+    with pytest.raises(ValueError, match="anysolv_checkpoint") as excinfo:
+        _run_energy(solvent=solvent, anysolv_checkpoint="model_compact", **model)
+    _raw_error(f"unused_checkpoint_{model.get('solvent_model', 'default')}_{solvent}", excinfo)
