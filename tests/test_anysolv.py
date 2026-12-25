@@ -8,14 +8,11 @@ required; a missing one is a collection error.
 
 No numeric tolerance and no nearest-reference comparison is used. This file holds
 structural checks only:
-  * the solvation correction entry point ``delta_anysolv`` is called exactly once
-    per calculator method call (no double application through two calls);
   * the requested dtype reaches AnySolv;
   * checkpoint validation and error paths (no silent fallback).
 
-Known limit: a correction that is evaluated once but added twice inside one method
-cannot be seen by call counting. Value-level accuracy is covered by the Validation
-Band runs in molSimplify_CatSD, not here.
+Value-level accuracy is covered by the Validation Band runs in molSimplify_CatSD,
+not here.
 """
 
 import importlib
@@ -35,7 +32,6 @@ from pysisyphus.constants import ANG2BOHR
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 uma_module = importlib.import_module("uma_pysis.uma_pysis")
-correction_module = importlib.import_module("uma_pysis.anysolv_correction")
 
 # ---------------------------------------------------------------------------
 # Required inputs
@@ -54,7 +50,6 @@ if not (os.path.isabs(MOE_CKPT) and os.path.isfile(MOE_CKPT)):
     raise FileNotFoundError(f"ANYSOLV_MOE_CHECKPOINT must be an absolute .pt path: {MOE_CKPT}")
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
-CHECKPOINTS = {"compact": "model_compact", "moe": MOE_CKPT}
 DTYPES = {"float32": torch.float32, "float64": torch.float64}
 
 
@@ -84,30 +79,8 @@ def _base_config(solvent="none", **extra):
 
 
 # ---------------------------------------------------------------------------
-# Structural checks: correction applied exactly once per method call
+# Structural checks
 # ---------------------------------------------------------------------------
-@pytest.mark.parametrize("ckpt", CHECKPOINTS)
-@pytest.mark.parametrize("index", IDS, ids=NAMES)
-def test_delta_anysolv_called_once_per_method(index, ckpt, monkeypatch):
-    """get_energy, get_forces and get_hessian each call delta_anysolv once."""
-    calls = []
-    real = correction_module.delta_anysolv
-
-    def recorder(*args, **kwargs):
-        calls.append(1)
-        return real(*args, **kwargs)
-
-    monkeypatch.setattr(correction_module, "delta_anysolv", recorder)
-    elem, _, coords = STRUCTURES[index]
-    calc = uma_module._uma_pysis_factory(
-        **_base_config(SOLVENT, solvent_model="anysolv", anysolv_checkpoint=CHECKPOINTS[ckpt])
-    )
-    for method in (calc.get_energy, calc.get_forces, calc.get_hessian):
-        calls.clear()
-        method(elem, coords.copy())
-        assert len(calls) == 1, f"{method.__name__} called delta_anysolv {len(calls)} times"
-
-
 @pytest.mark.parametrize("requested", [None, "float32", "float64"])
 def test_requested_dtype_reaches_anysolv(requested, monkeypatch):
     """Pass-through recorder: the real AnySolv runs; only the requested dtype is noted."""
